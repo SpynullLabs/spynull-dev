@@ -1,0 +1,31 @@
+baseURL = "https://spynull.dev/"
+title = "spynull.dev"
+theme = "PaperMod"
+languageCode = "en-us"
+paginate = 10
+
+[params]
+  author = "Jonathan Lewter"
+  description = "Threat intelligence and DFIR research."
+  ShowReadingTime = true
+  ShowShareButtons = false
+  ShowPostNavLinks = true
+  ShowCodeCopyButtons = true
+  ShowBreadCrumbs = true
+  defaultTheme = "dark"
+
+[params.homeInfoParams]
+  Title = "spynull.dev"
+  Content = "CTI research, DFIR analysis, and detection engineering."
+
+[[params.socialIcons]]
+  name = "github"
+  url = "https://github.com/YOUR_GITHUB"
+
+[[params.socialIcons]]
+  name = "linkedin"
+  url = "https://linkedin.com/in/jlewt"
+
+[taxonomies]
+  tag = "tags"
+  category = "categories"

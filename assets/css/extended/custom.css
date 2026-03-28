@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+:root {
+  --theme: #35393c;
+  --entry: #35393c;
+  --primary: #a4d8ff;
+  --secondary: #a4d8ff;
+  --border: #EE005A33;
+  --content: #e0e0e0;
+  --hljs-bg: #011829;
+  --code-bg: #011829;
+  --bg: --bg: #35393c;
+
+body, * {
+  font-family: 'Share Tech Mono', monospace !important;
+}
+
+body {
+  background-color: #35393c;
+  color: #e0e0e0;
+}
+
+.post-title, h1, h2, h3 {
+  color: #a4d8ff;
+}
+
+a {
+  color: #a4d8ff;
+}
+
+a:hover {
+  color: #a4d8ff;
+}
+
+.logo a, .site-name {
+  color: #a4d8ff !important;
+}
