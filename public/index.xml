@@ -6,6 +6,14 @@
     <description>Recent content on Spynull</description>
     <generator>Hugo</generator>
     <language>en-us</language>
+    <lastBuildDate>Sun, 29 Mar 2026 00:00:00 +0000</lastBuildDate>
     <atom:link href="http://localhost:1313/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>My Top 5 DFIR Artifacts and How to Parse Them</title>
+      <link>http://localhost:1313/posts/top-5-dfir-artifacts/</link>
+      <pubDate>Sun, 29 Mar 2026 00:00:00 +0000</pubDate>
+      <guid>http://localhost:1313/posts/top-5-dfir-artifacts/</guid>
+      <description>Five Windows forensic artifacts every analyst should know — what they tell you, where to find them, and exactly how to parse them.</description>
+    </item>
   </channel>
 </rss>

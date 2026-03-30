@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto" data-theme="dark">
+
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="noindex, nofollow">
+<title>My Top 5 DFIR Artifacts and How to Parse Them | Spynull</title>
+<meta name="keywords" content="DFIR, Forensics, Windows, Eric Zimmerman Tools, Artifacts">
+<meta name="description" content="Five Windows forensic artifacts every analyst should know — what they tell you, where to find them, and exactly how to parse them.">
+<meta name="author" content="Jonathan Lewter">
+<link rel="canonical" href="http://localhost:1313/posts/top-5-dfir-artifacts/">
+<link crossorigin="anonymous" href="/assets/css/stylesheet.95bbf0dfd6df05de30bac7eeae100641b7f2fb2f195f6bb17aad87accb83f9a9.css" integrity="sha256-lbvw39bfBd4wusfurhAGQbfy&#43;y8ZX2uxeq2HrMuD&#43;ak=" rel="preload stylesheet" as="style">
+<link rel="icon" href="http://localhost:1313/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="http://localhost:1313/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="http://localhost:1313/favicon-32x32.png">
+<link rel="apple-touch-icon" href="http://localhost:1313/apple-touch-icon.png">
+<link rel="mask-icon" href="http://localhost:1313/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="http://localhost:1313/posts/top-5-dfir-artifacts/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+</noscript>
+<script>
+    if (localStorage.getItem("pref-theme") === "light") {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script>
+</head>
+<body id="top">
+    <header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a href="http://localhost:1313/" accesskey="h" title="Spynull (Alt + H)">Spynull</a>
+            <div class="logo-switches">
+                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <ul id="menu">
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    <div class="breadcrumbs"><a href="http://localhost:1313/">Home</a>&nbsp;»&nbsp;<a href="http://localhost:1313/posts/">Posts</a></div>
+    <h1 class="post-title entry-hint-parent">
+      My Top 5 DFIR Artifacts and How to Parse Them
+    </h1>
+    <div class="post-description">
+      Five Windows forensic artifacts every analyst should know — what they tell you, where to find them, and exactly how to parse them.
+    </div>
+    <div class="post-meta"><span title='2026-03-29 00:00:00 +0000 UTC'>March 29, 2026</span>&nbsp;·&nbsp;<span>8 min</span>&nbsp;·&nbsp;<span>Jonathan Lewter</span>
+
+</div>
+  </header> 
+  <div class="post-content"><p>If you&rsquo;re breaking into DFIR or just starting to get hands-on with Windows forensics, the sheer number of artifacts can feel overwhelming. Registry hives, event logs, prefetch files, MFT — where do you even start?</p>
+<p>This post is my answer to that question. These are the five artifacts I keep coming back to on almost every investigation. They&rsquo;re reliable, well-supported by tooling, and between them they cover execution history, file system activity, and user behavior. Get comfortable with these and you&rsquo;ll have a strong foundation for any Windows-based investigation.</p>
+<p>All the tools referenced here are from Eric Zimmerman&rsquo;s suite, which you can download for free at <a href="https://ericzimmerman.github.io">ericzimmerman.github.io</a>. If you&rsquo;re not already using EZ Tools, stop reading this and go get them first.</p>
+<hr>
+<h2 id="1-prefetch-files">1. Prefetch Files<a hidden class="anchor" aria-hidden="true" href="#1-prefetch-files">#</a></h2>
+<p><strong>What they tell you:</strong> A program was executed on this system, when it was last run, how many times it&rsquo;s been run, and which files it accessed during execution.</p>
+<p><strong>Where to find them:</strong> <code>C:\Windows\Prefetch\</code> — files end in <code>.pf</code></p>
+<p><strong>Why I love it:</strong> Prefetch is one of the most reliable execution artifacts on Windows. When you&rsquo;re trying to answer &ldquo;was this malware actually run?&rdquo; — Prefetch is often your first stop. Even if the binary has been deleted, the Prefetch file may still exist and tell you exactly when it ran.</p>
+<p>A few important notes for analysts:</p>
+<ul>
+<li>Prefetch is <strong>enabled by default on Workstations</strong> but disabled by default on Servers. Don&rsquo;t be surprised when it&rsquo;s missing on a server.</li>
+<li>Windows stores up to <strong>128 Prefetch files</strong> on Windows 10/11. Oldest entries get rotated out.</li>
+<li>The filename format is <code>EXECUTABLENAME-HASH.pf</code> — the hash is based on the path the executable ran from, which means the same binary run from two different locations will generate two separate Prefetch files.</li>
+</ul>
+<p><strong>How to parse it:</strong></p>
+<p>Use Eric Zimmerman&rsquo;s <code>PECmd.exe</code>:</p>
+<pre tabindex="0"><code>PECmd.exe -f &#34;C:\Windows\Prefetch\POWERSHELL.EXE-022A1004.pf&#34;
+</code></pre><p>To parse an entire Prefetch directory and export to CSV:</p>
+<pre tabindex="0"><code>PECmd.exe -d &#34;C:\Windows\Prefetch&#34; --csv &#34;C:\output&#34; --csvf prefetch_results.csv
+</code></pre><p><strong>What to look for in the output:</strong></p>
+<ul>
+<li><strong>Last run time</strong> — when was this executable most recently executed?</li>
+<li><strong>Run count</strong> — how many times has this run? A run count of 1 on a suspicious binary is notable.</li>
+<li><strong>Files referenced</strong> — what DLLs, config files, or other files did the process touch? This is great for identifying staging directories or C2-related file access.</li>
+</ul>
+<hr>
+<h2 id="2-the-master-file-table-mft">2. The Master File Table ($MFT)<a hidden class="anchor" aria-hidden="true" href="#2-the-master-file-table-mft">#</a></h2>
+<p><strong>What they tell you:</strong> Every file and directory that exists (or has existed) on an NTFS volume — including filename, timestamps (Created, Modified, Accessed, MFT Entry Modified), file size, and whether the file is allocated or has been deleted.</p>
+<p><strong>Where to find them:</strong> <code>$MFT</code> lives in the root of every NTFS volume. You can&rsquo;t browse to it normally — you&rsquo;ll need to collect it with a tool like FTK Imager, Kape, or Velociraptor.</p>
+<p><strong>Why I love it:</strong> The MFT is the ground truth for file system activity on Windows. Deleted files, timestamp manipulation, staging directories — it all shows up here. On a live system, you can often recover metadata for files that have already been deleted as long as the MFT entry hasn&rsquo;t been overwritten.</p>
+<p>One critical thing to understand: <strong>Windows timestamps are easy to manipulate.</strong> Attackers commonly use timestomping tools to alter the $STANDARD_INFORMATION timestamps (the ones you see in Explorer). But the <code>$FILE_NAME</code> attribute has its own separate set of timestamps that are much harder to manipulate legitimately. When you see a discrepancy between the two — that&rsquo;s a red flag.</p>
+<p><strong>How to parse it:</strong></p>
+<p>Use Eric Zimmerman&rsquo;s <code>MFTECmd.exe</code>:</p>
+<pre tabindex="0"><code>MFTECmd.exe -f &#34;C:\Evidence\$MFT&#34; --csv &#34;C:\output&#34; --csvf mft_results.csv
+</code></pre><p>To target a specific directory in the output:</p>
+<pre tabindex="0"><code>MFTECmd.exe -f &#34;C:\Evidence\$MFT&#34; --csv &#34;C:\output&#34; --csvf mft_results.csv --de &#34;C:\Users\victim\Downloads&#34;
+</code></pre><p><strong>What to look for in the output:</strong></p>
+<ul>
+<li><strong>Files in suspicious directories</strong> — <code>%TEMP%</code>, <code>%APPDATA%</code>, <code>C:\ProgramData</code>, <code>C:\Users\Public</code></li>
+<li><strong>Timestamp discrepancies</strong> — compare <code>$STANDARD_INFORMATION</code> vs <code>$FILE_NAME</code> timestamps. Inconsistencies suggest timestomping.</li>
+<li><strong>Deleted files</strong> — entries with <code>IsDeleted = True</code> can still contain useful metadata.</li>
+<li><strong>Unusual file extensions in unexpected locations</strong> — <code>.exe</code> or <code>.dll</code> in user-writable directories is always worth investigating.</li>
+</ul>
+<hr>
+<h2 id="3-registry-hives">3. Registry Hives<a hidden class="anchor" aria-hidden="true" href="#3-registry-hives">#</a></h2>
+<p><strong>What they tell you:</strong> Almost everything about system configuration and user activity — installed software, connected USB devices, recently accessed files, autorun persistence locations, user account information, and much more.</p>
+<p><strong>Where to find them:</strong> The main hives and their locations:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Hive</th>
+          <th>Path</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>SYSTEM</td>
+          <td><code>C:\Windows\System32\config\SYSTEM</code></td>
+      </tr>
+      <tr>
+          <td>SOFTWARE</td>
+          <td><code>C:\Windows\System32\config\SOFTWARE</code></td>
+      </tr>
+      <tr>
+          <td>SAM</td>
+          <td><code>C:\Windows\System32\config\SAM</code></td>
+      </tr>
+      <tr>
+          <td>SECURITY</td>
+          <td><code>C:\Windows\System32\config\SECURITY</code></td>
+      </tr>
+      <tr>
+          <td>NTUSER.DAT (per user)</td>
+          <td><code>C:\Users\&lt;username&gt;\NTUSER.DAT</code></td>
+      </tr>
+      <tr>
+          <td>UsrClass.dat (per user)</td>
+          <td><code>C:\Users\&lt;username&gt;\AppData\Local\Microsoft\Windows\UsrClass.dat</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Why I love it:</strong> The Registry is a goldmine. A single investigation can pull persistence mechanisms, USB history, recently opened documents, typed URLs, and more — all from Registry hives. The tricky part is knowing which keys to look at. There are hundreds of forensically relevant keys across different hives.</p>
+<p><strong>How to parse it:</strong></p>
+<p>Use Eric Zimmerman&rsquo;s <code>RECmd.exe</code> with a batch file to hit all the high-value keys at once:</p>
+<pre tabindex="0"><code>RECmd.exe -d &#34;C:\Evidence\Registry&#34; --bn BatchExamples\kroll_batch.reb --csv &#34;C:\output&#34;
+</code></pre><p>The Kroll batch file covers the most commonly relevant forensic keys. You can also use <code>RegistryExplorer.exe</code> for a GUI-based approach if you prefer to browse interactively.</p>
+<p>For targeted queries — for example, pulling the UserAssist key which tracks GUI program execution:</p>
+<pre tabindex="0"><code>RECmd.exe -f &#34;C:\Evidence\NTUSER.DAT&#34; --kn &#34;SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist&#34; --csv &#34;C:\output&#34;
+</code></pre><p><strong>High-value keys to know:</strong></p>
+<ul>
+<li><strong>Persistence:</strong> <code>HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</code> and <code>RunOnce</code></li>
+<li><strong>USB devices:</strong> <code>HKLM\SYSTEM\CurrentControlSet\Enum\USBSTOR</code></li>
+<li><strong>Recent documents:</strong> <code>HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs</code></li>
+<li><strong>Typed URLs:</strong> <code>HKCU\SOFTWARE\Microsoft\Internet Explorer\TypedURLs</code></li>
+<li><strong>UserAssist (GUI execution):</strong> <code>HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist</code></li>
+<li><strong>SAM (local accounts):</strong> <code>HKLM\SAM\SAM\Domains\Account\Users</code></li>
+</ul>
+<hr>
+<h2 id="4-usn-journal-usnjrnl">4. USN Journal ($UsnJrnl)<a hidden class="anchor" aria-hidden="true" href="#4-usn-journal-usnjrnl">#</a></h2>
+<p><strong>What they tell you:</strong> A chronological log of file system changes on an NTFS volume — file creations, deletions, renames, modifications, and attribute changes. Think of it as a changelog for the file system.</p>
+<p><strong>Where to find them:</strong> <code>$Extend\$UsnJrnl:$J</code> — lives on every NTFS volume alongside the MFT. Like the MFT, you&rsquo;ll need a forensic acquisition tool to collect it.</p>
+<p><strong>Why I love it:</strong> The USN Journal gives you something the MFT alone can&rsquo;t — <strong>sequencing</strong>. The MFT tells you a file existed. The USN Journal tells you the order in which things happened. Did the attacker create a file, modify it, then rename it? Did a directory get created right before a batch of files were dropped? The journal captures all of that.</p>
+<p>It&rsquo;s also particularly useful for recovering evidence of deleted files. When a file is deleted, the MFT entry may be overwritten relatively quickly. But the USN Journal entry recording that deletion may persist much longer.</p>
+<p>One thing to know: <strong>the journal is circular.</strong> Older entries get overwritten by newer ones. On a busy system, the journal may only cover hours or a couple of days. On a quieter system, it could cover weeks.</p>
+<p><strong>How to parse it:</strong></p>
+<p>Use Eric Zimmerman&rsquo;s <code>MFTECmd.exe</code> (it handles the USN Journal too):</p>
+<pre tabindex="0"><code>MFTECmd.exe -f &#34;C:\Evidence\$J&#34; --csv &#34;C:\output&#34; --csvf usn_results.csv
+</code></pre><p>To filter for a specific filename:</p>
+<pre tabindex="0"><code>MFTECmd.exe -f &#34;C:\Evidence\$J&#34; --csv &#34;C:\output&#34; --csvf usn_results.csv --fn &#34;malware.exe&#34;
+</code></pre><p><strong>What to look for in the output:</strong></p>
+<ul>
+<li><strong>FileCreate followed by FileDelete in quick succession</strong> — a classic indicator of a dropper that cleans up after itself.</li>
+<li><strong>Rename events</strong> — attackers commonly rename binaries to masquerade as legitimate executables.</li>
+<li><strong>Entries in staging directories</strong> — correlate USN Journal entries with MFT entries to build a fuller picture of file activity.</li>
+<li><strong>Sequence numbers</strong> — USN Journal entries are sequentially numbered. Gaps in sequence numbers can indicate journal tampering or high system activity.</li>
+</ul>
+<hr>
+<h2 id="5-shellbags">5. Shellbags<a hidden class="anchor" aria-hidden="true" href="#5-shellbags">#</a></h2>
+<p><strong>What they tell you:</strong> Which folders a user opened in Windows Explorer — including folders on external drives, network shares, and even folders that no longer exist.</p>
+<p><strong>Where to find them:</strong> Stored in the Registry under:</p>
+<ul>
+<li><code>HKCU\SOFTWARE\Microsoft\Windows\Shell\BagMRU</code></li>
+<li><code>HKCU\SOFTWARE\Microsoft\Windows\Shell\Bags</code></li>
+<li><code>HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU</code> (in UsrClass.dat)</li>
+</ul>
+<p><strong>Why I love it:</strong> Shellbags are one of the best artifacts for proving user awareness and intent. If a user claims they never accessed a particular folder or external drive — Shellbags can contradict that. They persist even after the folder or drive has been removed. I&rsquo;ve used Shellbag evidence to establish that a user browsed to a staging directory on an external drive that was no longer connected to the system.</p>
+<p>They&rsquo;re also incredibly useful for tracking lateral movement — Shellbags will record browsing to network shares, which can tell you which systems a user was poking around on.</p>
+<p><strong>How to parse it:</strong></p>
+<p>Use Eric Zimmerman&rsquo;s <code>SBECmd.exe</code>:</p>
+<pre tabindex="0"><code>SBECmd.exe -d &#34;C:\Evidence\Registry&#34; --csv &#34;C:\output&#34; --csvf shellbags.csv
+</code></pre><p>For a live system targeting the current user:</p>
+<pre tabindex="0"><code>SBECmd.exe -l --csv &#34;C:\output&#34; --csvf shellbags.csv
+</code></pre><p><strong>What to look for in the output:</strong></p>
+<ul>
+<li><strong>External drive paths</strong> — <code>E:\</code>, <code>F:\</code> entries suggesting USB or external drive access</li>
+<li><strong>Network share paths</strong> — <code>\\SERVERNAME\share</code> entries indicating remote browsing</li>
+<li><strong>Paths that no longer exist</strong> — if the folder is gone but Shellbags recorded it, that&rsquo;s significant</li>
+<li><strong>Timestamps</strong> — the first and last interaction timestamps for each folder can help build a timeline</li>
+</ul>
+<hr>
+<h2 id="putting-it-all-together">Putting It All Together<a hidden class="anchor" aria-hidden="true" href="#putting-it-all-together">#</a></h2>
+<p>These five artifacts complement each other well. Here&rsquo;s a quick mental model for how they fit together on an investigation:</p>
+<ul>
+<li><strong>Prefetch</strong> → Was this binary executed?</li>
+<li><strong>MFT</strong> → What files existed on the system and when?</li>
+<li><strong>USN Journal</strong> → What was the sequence of file system events?</li>
+<li><strong>Registry</strong> → What persisted, what USB devices connected, what did the user open?</li>
+<li><strong>Shellbags</strong> → What folders did the user browse to?</li>
+</ul>
+<p>No single artifact tells the whole story. But cross-referencing these five gives you execution evidence, file system context, a timeline, persistence indicators, and user activity — which is most of what you need to reconstruct an incident.</p>
+<p>Get comfortable collecting and parsing these and you&rsquo;ll be ahead of a lot of people entering the field.</p>
+<hr>
+<p><strong>Tools referenced:</strong></p>
+<ul>
+<li><a href="https://ericzimmerman.github.io">Eric Zimmerman&rsquo;s Tools</a> — PECmd, MFTECmd, RECmd, SBECmd, RegistryExplorer</li>
+<li><a href="https://www.kroll.com/en/services/cyber-risk/incident-response-litigation-support/kroll-artifact-parser-extractor-kape">KAPE</a> — for artifact collection</li>
+</ul>
+<hr>
+<p><em>Questions or feedback? Hit me at <a href="mailto:backbone@spynull.dev">backbone@spynull.dev</a> or find me on <a href="https://linkedin.com/in/jlewt">LinkedIn</a>.</em></p>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <ul class="post-tags">
+      <li><a href="http://localhost:1313/tags/dfir/">DFIR</a></li>
+      <li><a href="http://localhost:1313/tags/forensics/">Forensics</a></li>
+      <li><a href="http://localhost:1313/tags/windows/">Windows</a></li>
+      <li><a href="http://localhost:1313/tags/eric-zimmerman-tools/">Eric Zimmerman Tools</a></li>
+      <li><a href="http://localhost:1313/tags/artifacts/">Artifacts</a></li>
+    </ul>
+
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+        <span>&copy; 2026 <a href="http://localhost:1313/">Spynull</a></span> · 
+
+    <span>
+        Powered by
+        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
+        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
+    </span>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+
+<script>
+    let menu = document.getElementById('menu');
+    if (menu) {
+        
+        const scrollPosition = localStorage.getItem("menu-scroll-position");
+        if (scrollPosition) {
+            menu.scrollLeft = parseInt(scrollPosition, 10);
+        }
+        
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.querySelector("html");
+        if (html.dataset.theme === "dark") {
+            html.dataset.theme = 'light';
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            html.dataset.theme = 'dark';
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script>
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = 'copy';
+
+        function copyingDone() {
+            copybutton.innerHTML = 'copied!';
+            setTimeout(() => {
+                copybutton.innerHTML = 'copy';
+            }, 2000);
+        }
+
+        copybutton.addEventListener('click', (cb) => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+                return;
+            }
+
+            const range = document.createRange();
+            range.selectNodeContents(codeblock);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            try {
+                document.execCommand('copy');
+                copyingDone();
+            } catch (e) { };
+            selection.removeRange(range);
+        });
+
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else if (container.parentNode.firstChild == container) {
+            
+        } else if (codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.nodeName == "TABLE") {
+            
+            codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.appendChild(copybutton);
+        } else {
+            
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script>
+</body>
+
+</html>
