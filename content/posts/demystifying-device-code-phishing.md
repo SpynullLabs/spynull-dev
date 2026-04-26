@@ -9,7 +9,7 @@ summary: "A Tier 1 walkthrough of device code phishing: what the flow is, how at
 
 If you work the SOC queue at a Microsoft 365 shop, device code phishing is one you should be able to recognize on sight. It's been showing up across the industry for almost two years now. Storm-2372 has been running it since August 2024. APT29 has been attributed alongside it. In early 2026, Huntress reported a campaign that hit more than 340 Microsoft 365 tenants in five countries.
 
-It keeps working because it's sneaky. The user lands on the real Microsoft login page. The MFA prompt is real. The cert is valid. There's no malware to find on the endpoint. And the tokens the attacker walks away with keep working even after the user resets their password.
+It keeps working because it's sneaky. The user lands on the real Microsoft login page. The MFA prompt is real. The cert is valid. There's no malware to find on the endpoint. And the tokens the attacker walks away with keep working even after the user resets their password, because OAuth refresh tokens are independent of the password and stay valid until they're explicitly revoked or expire by policy.
 
 This post walks through what the device code flow actually is, how the attack abuses it, what it looks like in your logs, and what to do when you spot it. The technical context up front matters because once you understand what the flow is supposed to do, the abuse pattern is obvious.
 
@@ -41,6 +41,8 @@ Once you see the gap, the attack is genuinely simple:
 3. **The attacker gets the user's session.** Microsoft hands the access and refresh tokens back to the attacker, not the user. The user has no idea anything happened.
 
 That's the whole attack. No malware. No fake login page. No lookalike domain. The attacker uses Microsoft's own infrastructure to phish your users.
+
+One thing worth knowing as you read the rest of this post. As of early 2026, the most advanced campaigns don't even hand the user a pre-generated code. Microsoft Defender Security Research [published findings in April 2026](https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/) on campaigns that generate the code on the fly the moment the victim clicks the phishing link, sidestepping the 15-minute validity window entirely. The detections below still apply because the protocol fingerprint doesn't change, but the operational tempo is faster than the basic attack chain implies.
 
 ## Why it's hard to spot from the user side
 
@@ -161,9 +163,10 @@ Storm-2372 isn't going anywhere, and the smaller actors that picked this up aren
 - Microsoft Threat Intelligence, "Storm-2372 conducts device code phishing campaign," February 13, 2025 (updated February 14, 2025). [https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/](https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/)
 - Volexity, "Multiple Russian Threat Actors Targeting Microsoft Device Code Authentication," February 13, 2025. [https://www.volexity.com/blog/2025/02/13/multiple-russian-threat-actors-targeting-microsoft-device-code-authentication/](https://www.volexity.com/blog/2025/02/13/multiple-russian-threat-actors-targeting-microsoft-device-code-authentication/)
 - Volexity, "Phishing for Codes: Russian Threat Actors Target Microsoft 365 OAuth Workflows," April 22, 2025. [https://www.volexity.com/blog/2025/04/22/phishing-for-codes-russian-threat-actors-target-microsoft-365-oauth-workflows/](https://www.volexity.com/blog/2025/04/22/phishing-for-codes-russian-threat-actors-target-microsoft-365-oauth-workflows/)
-- Proofpoint Threat Insight, "Access granted: phishing with device code authorization for account takeover," December 18, 2025. (UNK_AcademicFlare and TA2723 attribution.)
+- Proofpoint Threat Insight, "Access granted: phishing with device code authorization for account takeover," December 18, 2025. [https://www.proofpoint.com/us/blog/threat-insight/access-granted-phishing-device-code-authorization-account-takeover](https://www.proofpoint.com/us/blog/threat-insight/access-granted-phishing-device-code-authorization-account-takeover) (UNK_AcademicFlare and TA2723 attribution.)
 - Huntress, "Threat Actors Abuse Railway.com PaaS as Microsoft 365 Token Attack Infrastructure," March 23, 2026. [https://www.huntress.com/blog/railway-paas-m365-token-replay-campaign](https://www.huntress.com/blog/railway-paas-m365-token-replay-campaign)
 - Microsoft Threat Intelligence, "Defending against evolving identity attack techniques," May 29, 2025. [https://www.microsoft.com/en-us/security/blog/2025/05/29/defending-against-evolving-identity-attack-techniques/](https://www.microsoft.com/en-us/security/blog/2025/05/29/defending-against-evolving-identity-attack-techniques/)
+- Microsoft Defender Security Research, "Inside an AI-enabled device code phishing campaign," April 6, 2026. [https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/](https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/)
 
 **Microsoft documentation**
 
